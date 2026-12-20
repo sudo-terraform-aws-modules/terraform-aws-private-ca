@@ -60,20 +60,32 @@ No modules.
 | [aws_acmpca_certificate_authority_certificate.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_certificate_authority_certificate) | resource |
 | [aws_acmpca_permission.acm](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_permission) | resource |
 | [aws_acmpca_policy.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_policy) | resource |
+| [aws_cloudwatch_event_rule.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_rule) | resource |
+| [aws_cloudwatch_event_target.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_target) | resource |
+| [aws_cloudwatch_metric_alarm.crl_not_generated](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
+| [aws_cloudwatch_metric_alarm.misconfigured_crl_bucket](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm) | resource |
 | [aws_ram_principal_association.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ram_principal_association) | resource |
 | [aws_ram_resource_association.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ram_resource_association) | resource |
 | [aws_ram_resource_share.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ram_resource_share) | resource |
 | [aws_route53_record.ocsp](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
+| [aws_s3_bucket.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
 | [aws_s3_bucket.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
+| [aws_s3_bucket_lifecycle_configuration.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
 | [aws_s3_bucket_lifecycle_configuration.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
 | [aws_s3_bucket_logging.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging) | resource |
+| [aws_s3_bucket_ownership_controls.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls) | resource |
 | [aws_s3_bucket_ownership_controls.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls) | resource |
+| [aws_s3_bucket_policy.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
 | [aws_s3_bucket_policy.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
+| [aws_s3_bucket_public_access_block.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
 | [aws_s3_bucket_public_access_block.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
+| [aws_s3_bucket_server_side_encryption_configuration.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
 | [aws_s3_bucket_server_side_encryption_configuration.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
+| [aws_s3_bucket_versioning.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning) | resource |
 | [aws_s3_bucket_versioning.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning) | resource |
 | [aws_acmpca_certificate_authority.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/acmpca_certificate_authority) | data source |
 | [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.audit_bucket](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.crl_bucket](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.issuer](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.read_only](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
@@ -86,6 +98,11 @@ No modules.
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_acm_renewal_permission_enabled"></a> [acm\_renewal\_permission\_enabled](#input\_acm\_renewal\_permission\_enabled) | Grant acm.amazonaws.com IssueCertificate, GetCertificate and ListPermissions in this account so ACM can renew private certificates it issued from this CA. | `bool` | `false` | no |
+| <a name="input_alarm_sns_topic_arn"></a> [alarm\_sns\_topic\_arn](#input\_alarm\_sns\_topic\_arn) | SNS topic for alarm and OK notifications. Null creates alarms without actions. | `string` | `null` | no |
+| <a name="input_alarms_enabled"></a> [alarms\_enabled](#input\_alarms\_enabled) | Create CloudWatch alarms on MisconfiguredCRLBucket and missing CRLGenerated. Only applies when crl\_enabled is true. | `bool` | `true` | no |
+| <a name="input_audit_report_bucket_enabled"></a> [audit\_report\_bucket\_enabled](#input\_audit\_report\_bucket\_enabled) | Create a bucket and policy that CreateCertificateAuthorityAuditReport can write to. Report generation is scheduled outside the module. | `bool` | `false` | no |
+| <a name="input_audit_report_bucket_name"></a> [audit\_report\_bucket\_name](#input\_audit\_report\_bucket\_name) | Audit report bucket name. Null derives <name>-audit-<account\_id>. | `string` | `null` | no |
+| <a name="input_audit_report_expiration_days"></a> [audit\_report\_expiration\_days](#input\_audit\_report\_expiration\_days) | Days to keep audit reports. Null keeps them indefinitely. | `number` | `null` | no |
 | <a name="input_certificate"></a> [certificate](#input\_certificate) | PEM CA certificate signed by an external CA. Leave null on the first apply in external mode, then set it with certificate\_chain to install. Must be known at plan (a literal, file or variable), because it decides whether the install resource exists. | `string` | `null` | no |
 | <a name="input_certificate_chain"></a> [certificate\_chain](#input\_certificate\_chain) | PEM chain of the external issuer, up to its root, that goes with certificate. | `string` | `null` | no |
 | <a name="input_crl_bucket_access_log_bucket"></a> [crl\_bucket\_access\_log\_bucket](#input\_crl\_bucket\_access\_log\_bucket) | Existing bucket that receives S3 server access logs for the CRL bucket when crl\_bucket\_access\_log\_enabled is true. | `string` | `null` | no |
@@ -98,8 +115,11 @@ No modules.
 | <a name="input_crl_custom_path"></a> [crl\_custom\_path](#input\_crl\_custom\_path) | Object prefix for the CRL in the bucket and in the distribution point URL. Null uses the service default (crl). | `string` | `null` | no |
 | <a name="input_crl_enabled"></a> [crl\_enabled](#input\_crl\_enabled) | Publish a CRL to S3. Requires crl\_custom\_cname so the S3 hostname never lands in issued certificates. | `bool` | `true` | no |
 | <a name="input_crl_expiration_in_days"></a> [crl\_expiration\_in\_days](#input\_crl\_expiration\_in\_days) | Validity of each CRL. AWS Private CA regenerates it before expiry. | `number` | `7` | no |
+| <a name="input_crl_generated_alarm_days"></a> [crl\_generated\_alarm\_days](#input\_crl\_generated\_alarm\_days) | Days without a CRLGenerated datapoint before alarming. Null derives crl\_expiration\_in\_days - 1, capped to 1..7. | `number` | `null` | no |
 | <a name="input_crl_s3_bucket_name"></a> [crl\_s3\_bucket\_name](#input\_crl\_s3\_bucket\_name) | CRL bucket name. Null with crl\_create\_bucket derives <name>-crl-<account\_id>. | `string` | `null` | no |
 | <a name="input_enabled"></a> [enabled](#input\_enabled) | Whether the CA is enabled. Disable an offline-style root after it has signed its subordinates; re-enable it for each subordinate renewal. Create the CA enabled and disable it in a later apply. | `bool` | `true` | no |
+| <a name="input_event_targets"></a> [event\_targets](#input\_event\_targets) | EventBridge targets attached to every rule in event\_types, keyed by a stable name. Null creates no rules. | <pre>map(object({<br/>    arn      = string<br/>    role_arn = optional(string)<br/>  }))</pre> | `null` | no |
+| <a name="input_event_types"></a> [event\_types](#input\_event\_types) | AWS Private CA events to route through EventBridge: issuance, revocation, crl\_generation. | `list(string)` | <pre>[<br/>  "revocation",<br/>  "crl_generation"<br/>]</pre> | no |
 | <a name="input_issuer_template_names"></a> [issuer\_template\_names](#input\_issuer\_template\_names) | Template names (for example EndEntityServerAuthCertificate/V1) the issuer policy output allows through the acm-pca:TemplateArn condition. | `list(string)` | <pre>[<br/>  "EndEntityCertificate/V1"<br/>]</pre> | no |
 | <a name="input_key_algorithm"></a> [key\_algorithm](#input\_key\_algorithm) | Key algorithm of the CA private key. ML\_DSA\_* needs a provider version that accepts it (verified on 6.75.0). Changing it replaces the CA. | `string` | n/a | yes |
 | <a name="input_key_storage_security_standard"></a> [key\_storage\_security\_standard](#input\_key\_storage\_security\_standard) | HSM standard for the CA key. CCPC\_LEVEL\_1\_OR\_HIGHER is accepted only in the aws-cn partition, where FIPS 140-2 Level 3 is not offered. | `string` | `"FIPS_140_2_LEVEL_3_OR_HIGHER"` | no |
@@ -130,7 +150,9 @@ No modules.
 
 | Name | Description |
 | ---- | ----------- |
+| <a name="output_alarm_arns"></a> [alarm\_arns](#output\_alarm\_arns) | ARNs of the CloudWatch alarms created, keyed by alarm. |
 | <a name="output_arn"></a> [arn](#output\_arn) | ARN of the certificate authority. |
+| <a name="output_audit_report_bucket_name"></a> [audit\_report\_bucket\_name](#output\_audit\_report\_bucket\_name) | Audit report bucket name, or null when not created. |
 | <a name="output_certificate"></a> [certificate](#output\_certificate) | PEM CA certificate, or null before install. |
 | <a name="output_certificate_chain"></a> [certificate\_chain](#output\_certificate\_chain) | PEM chain above this CA, or null for a root or before install. |
 | <a name="output_crl_bucket_arn"></a> [crl\_bucket\_arn](#output\_crl\_bucket\_arn) | CRL bucket ARN, or null when CRL is off. |

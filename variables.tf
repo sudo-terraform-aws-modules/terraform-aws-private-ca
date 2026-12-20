@@ -374,3 +374,72 @@ variable "issuer_template_names" {
     error_message = "issuer_template_names must be non-empty and in the form Name/V1."
   }
 }
+
+################################################################################
+# Monitoring
+################################################################################
+
+variable "alarms_enabled" {
+  description = "Create CloudWatch alarms on MisconfiguredCRLBucket and missing CRLGenerated. Only applies when crl_enabled is true."
+  type        = bool
+  default     = true
+}
+
+variable "alarm_sns_topic_arn" {
+  description = "SNS topic for alarm and OK notifications. Null creates alarms without actions."
+  type        = string
+  default     = null
+}
+
+variable "crl_generated_alarm_days" {
+  description = "Days without a CRLGenerated datapoint before alarming. Null derives crl_expiration_in_days - 1, capped to 1..7."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.crl_generated_alarm_days == null ? true : (var.crl_generated_alarm_days >= 1 && var.crl_generated_alarm_days <= 7)
+    error_message = "crl_generated_alarm_days must be between 1 and 7 (CloudWatch evaluation range limit)."
+  }
+}
+
+variable "event_types" {
+  description = "AWS Private CA events to route through EventBridge: issuance, revocation, crl_generation."
+  type        = list(string)
+  default     = ["revocation", "crl_generation"]
+
+  validation {
+    condition     = alltrue([for e in var.event_types : contains(["issuance", "revocation", "crl_generation"], e)])
+    error_message = "event_types entries must be issuance, revocation or crl_generation."
+  }
+}
+
+variable "event_targets" {
+  description = "EventBridge targets attached to every rule in event_types, keyed by a stable name. Null creates no rules."
+  type = map(object({
+    arn      = string
+    role_arn = optional(string)
+  }))
+  default = null
+}
+
+################################################################################
+# Audit reports
+################################################################################
+
+variable "audit_report_bucket_enabled" {
+  description = "Create a bucket and policy that CreateCertificateAuthorityAuditReport can write to. Report generation is scheduled outside the module."
+  type        = bool
+  default     = false
+}
+
+variable "audit_report_bucket_name" {
+  description = "Audit report bucket name. Null derives <name>-audit-<account_id>."
+  type        = string
+  default     = null
+}
+
+variable "audit_report_expiration_days" {
+  description = "Days to keep audit reports. Null keeps them indefinitely."
+  type        = number
+  default     = null
+}

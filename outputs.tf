@@ -118,3 +118,16 @@ output "read_only_policy_json" {
   description = "Read-only IAM policy for the CA."
   value       = data.aws_iam_policy_document.read_only.json
 }
+
+output "audit_report_bucket_name" {
+  description = "Audit report bucket name, or null when not created."
+  value       = try(aws_s3_bucket.audit[0].id, null)
+}
+
+output "alarm_arns" {
+  description = "ARNs of the CloudWatch alarms created, keyed by alarm."
+  value = {
+    misconfigured_crl_bucket = try(aws_cloudwatch_metric_alarm.misconfigured_crl_bucket[0].arn, null)
+    crl_not_generated        = try(aws_cloudwatch_metric_alarm.crl_not_generated[0].arn, null)
+  }
+}
