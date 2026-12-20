@@ -83,3 +83,13 @@ output "crl_bucket_policy_json" {
   description = "Bucket policy the CRL bucket needs. Apply it yourself when using an existing bucket (crl_create_bucket = false)."
   value       = data.aws_iam_policy_document.crl_bucket.json
 }
+
+output "ocsp_url" {
+  description = "OCSP URL written into issued certificates, or null when OCSP is off."
+  value       = var.ocsp_enabled ? "http://${coalesce(var.ocsp_custom_cname, local.ocsp_responder_hostname)}" : null
+}
+
+output "ocsp_responder_hostname" {
+  description = "AWS-managed OCSP responder hostname that ocsp_custom_cname must resolve to."
+  value       = local.ocsp_responder_hostname
+}

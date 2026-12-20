@@ -6,6 +6,7 @@ locals {
   account_id = data.aws_caller_identity.current.account_id
   partition  = data.aws_partition.current.partition
   region     = data.aws_region.current.region
+  dns_suffix = data.aws_partition.current.dns_suffix
 
   signing_mode = coalesce(var.signing_mode, var.type == "ROOT" ? "self" : "parent")
 
@@ -95,6 +96,11 @@ resource "aws_acmpca_certificate_authority" "this" {
       s3_bucket_name     = var.crl_enabled ? local.crl_bucket_name : null
       s3_object_acl      = var.crl_enabled ? "BUCKET_OWNER_FULL_CONTROL" : null
     }
+
+    ocsp_configuration {
+      enabled           = var.ocsp_enabled
+      ocsp_custom_cname = var.ocsp_enabled ? var.ocsp_custom_cname : null
+    }
   }
 
   tags = local.tags
@@ -119,8 +125,8 @@ resource "aws_acmpca_certificate_authority" "this" {
     }
 
     precondition {
-      condition     = var.usage_mode != "SHORT_LIVED_CERTIFICATE" || !var.crl_enabled
-      error_message = "SHORT_LIVED_CERTIFICATE mode does not use revocation: set crl_enabled to false."
+      condition     = var.usage_mode != "SHORT_LIVED_CERTIFICATE" || (!var.crl_enabled && !var.ocsp_enabled)
+      error_message = "SHORT_LIVED_CERTIFICATE mode does not use revocation: set crl_enabled and ocsp_enabled to false."
     }
 
     precondition {

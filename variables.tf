@@ -268,3 +268,31 @@ variable "crl_bucket_force_destroy" {
   type        = bool
   default     = false
 }
+
+################################################################################
+# Revocation: OCSP
+################################################################################
+
+variable "ocsp_enabled" {
+  description = "Enable the AWS-managed OCSP responder. It is public; clients without an internet path cannot reach it."
+  type        = bool
+  default     = false
+}
+
+variable "ocsp_custom_cname" {
+  description = "Hostname written into the AIA OCSP field instead of the AWS responder hostname."
+  type        = string
+  default     = null
+}
+
+variable "ocsp_create_route53_record" {
+  description = "Create ocsp_custom_cname in ocsp_route53_zone_id as a CNAME to the AWS responder. A separate flag so the zone ID may be unknown until apply."
+  type        = bool
+  default     = false
+}
+
+variable "ocsp_route53_zone_id" {
+  description = "Route 53 zone for the OCSP CNAME when ocsp_create_route53_record is true."
+  type        = string
+  default     = null
+}

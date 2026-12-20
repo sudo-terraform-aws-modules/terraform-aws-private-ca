@@ -58,6 +58,7 @@ No modules.
 | [aws_acmpca_certificate.self_signed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_certificate) | resource |
 | [aws_acmpca_certificate_authority.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_certificate_authority) | resource |
 | [aws_acmpca_certificate_authority_certificate.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_certificate_authority_certificate) | resource |
+| [aws_route53_record.ocsp](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_s3_bucket.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
 | [aws_s3_bucket_lifecycle_configuration.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
 | [aws_s3_bucket_logging.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging) | resource |
@@ -93,6 +94,10 @@ No modules.
 | <a name="input_key_algorithm"></a> [key\_algorithm](#input\_key\_algorithm) | Key algorithm of the CA private key. ML\_DSA\_* needs a provider version that accepts it (verified on 6.75.0). Changing it replaces the CA. | `string` | n/a | yes |
 | <a name="input_key_storage_security_standard"></a> [key\_storage\_security\_standard](#input\_key\_storage\_security\_standard) | HSM standard for the CA key. CCPC\_LEVEL\_1\_OR\_HIGHER is accepted only in the aws-cn partition, where FIPS 140-2 Level 3 is not offered. | `string` | `"FIPS_140_2_LEVEL_3_OR_HIGHER"` | no |
 | <a name="input_name"></a> [name](#input\_name) | Short lowercase name for this CA, used for the RAM share, alarms, EventBridge rules and default bucket names. Include a generation suffix (for example acme-issuing-g1) so a rotation is a new CA, not a replacement. | `string` | n/a | yes |
+| <a name="input_ocsp_create_route53_record"></a> [ocsp\_create\_route53\_record](#input\_ocsp\_create\_route53\_record) | Create ocsp\_custom\_cname in ocsp\_route53\_zone\_id as a CNAME to the AWS responder. A separate flag so the zone ID may be unknown until apply. | `bool` | `false` | no |
+| <a name="input_ocsp_custom_cname"></a> [ocsp\_custom\_cname](#input\_ocsp\_custom\_cname) | Hostname written into the AIA OCSP field instead of the AWS responder hostname. | `string` | `null` | no |
+| <a name="input_ocsp_enabled"></a> [ocsp\_enabled](#input\_ocsp\_enabled) | Enable the AWS-managed OCSP responder. It is public; clients without an internet path cannot reach it. | `bool` | `false` | no |
+| <a name="input_ocsp_route53_zone_id"></a> [ocsp\_route53\_zone\_id](#input\_ocsp\_route53\_zone\_id) | Route 53 zone for the OCSP CNAME when ocsp\_create\_route53\_record is true. | `string` | `null` | no |
 | <a name="input_parent_ca_arn"></a> [parent\_ca\_arn](#input\_parent\_ca\_arn) | ARN of the parent CA that signs this CA in parent mode. Reached through the aws.issuer provider. | `string` | `null` | no |
 | <a name="input_parent_signing_algorithm"></a> [parent\_signing\_algorithm](#input\_parent\_signing\_algorithm) | Signing algorithm of the parent CA in parent mode (the parent's own signing\_algorithm output). Required because the data source does not expose it. | `string` | `null` | no |
 | <a name="input_path_length"></a> [path\_length](#input\_path\_length) | Path length constraint on a subordinate certificate signed in parent mode. 0 means this CA can issue only end-entity certificates. | `number` | `0` | no |
@@ -122,6 +127,8 @@ No modules.
 | <a name="output_id"></a> [id](#output\_id) | ID of the certificate authority (the last segment of the ARN, also the CRL file name). |
 | <a name="output_not_after"></a> [not\_after](#output\_not\_after) | End of validity of the installed CA certificate. Nothing alarms on this natively; monitor it (see README). |
 | <a name="output_not_before"></a> [not\_before](#output\_not\_before) | Start of validity of the installed CA certificate. |
+| <a name="output_ocsp_responder_hostname"></a> [ocsp\_responder\_hostname](#output\_ocsp\_responder\_hostname) | AWS-managed OCSP responder hostname that ocsp\_custom\_cname must resolve to. |
+| <a name="output_ocsp_url"></a> [ocsp\_url](#output\_ocsp\_url) | OCSP URL written into issued certificates, or null when OCSP is off. |
 | <a name="output_signing_algorithm"></a> [signing\_algorithm](#output\_signing\_algorithm) | Signing algorithm of this CA. Pass it as parent\_signing\_algorithm to the module call of each child CA. |
 | <a name="output_signing_mode"></a> [signing\_mode](#output\_signing\_mode) | Resolved signing mode: self, parent or external. |
 | <a name="output_status"></a> [status](#output\_status) | CA status read after any install in this apply: PENDING\_CERTIFICATE until a certificate is installed, then ACTIVE or DISABLED. |
