@@ -38,11 +38,13 @@ mock_provider "aws" {
 }
 
 variables {
+  name          = "test-root-g1"
   type          = "ROOT"
   key_algorithm = "EC_secp384r1"
   subject = {
     common_name = "Test Root CA G1"
   }
+  crl_custom_cname = "crl.example.com"
 }
 
 run "root_defaults_are_safe" {

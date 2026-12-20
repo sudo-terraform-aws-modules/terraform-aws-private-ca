@@ -1,7 +1,11 @@
+data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
+data "aws_region" "current" {}
 
 locals {
-  partition = data.aws_partition.current.partition
+  account_id = data.aws_caller_identity.current.account_id
+  partition  = data.aws_partition.current.partition
+  region     = data.aws_region.current.region
 
   signing_mode = coalesce(var.signing_mode, var.type == "ROOT" ? "self" : "parent")
 
@@ -82,12 +86,46 @@ resource "aws_acmpca_certificate_authority" "this" {
     }
   }
 
+  revocation_configuration {
+    crl_configuration {
+      enabled            = var.crl_enabled
+      expiration_in_days = var.crl_enabled ? var.crl_expiration_in_days : null
+      custom_cname       = var.crl_enabled ? var.crl_custom_cname : null
+      custom_path        = var.crl_enabled ? var.crl_custom_path : null
+      s3_bucket_name     = var.crl_enabled ? local.crl_bucket_name : null
+      s3_object_acl      = var.crl_enabled ? "BUCKET_OWNER_FULL_CONTROL" : null
+    }
+  }
+
   tags = local.tags
+
+  # The service checks bucket access when CRL publishing is configured.
+  depends_on = [aws_s3_bucket_policy.crl]
 
   lifecycle {
     precondition {
       condition     = local.signing_algorithm_matches_key
       error_message = "signing_algorithm does not match key_algorithm: RSA keys need SHA*WITHRSA, EC keys need SHA*WITHECDSA, ML-DSA keys need the same ML_DSA_* level."
+    }
+
+    precondition {
+      condition     = !var.crl_enabled || var.crl_custom_cname != null
+      error_message = "crl_custom_cname is required when crl_enabled is true; without it the S3 bucket hostname is written into every certificate permanently."
+    }
+
+    precondition {
+      condition     = !var.crl_enabled || var.crl_create_bucket || var.crl_s3_bucket_name != null
+      error_message = "crl_s3_bucket_name is required when crl_enabled is true and crl_create_bucket is false."
+    }
+
+    precondition {
+      condition     = var.usage_mode != "SHORT_LIVED_CERTIFICATE" || !var.crl_enabled
+      error_message = "SHORT_LIVED_CERTIFICATE mode does not use revocation: set crl_enabled to false."
+    }
+
+    precondition {
+      condition     = !var.crl_bucket_access_log_enabled || var.crl_bucket_access_log_bucket != null
+      error_message = "crl_bucket_access_log_bucket is required when crl_bucket_access_log_enabled is true."
     }
 
     precondition {

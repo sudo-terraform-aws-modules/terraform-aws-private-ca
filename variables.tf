@@ -2,6 +2,16 @@
 # Certificate authority
 ################################################################################
 
+variable "name" {
+  description = "Short lowercase name for this CA, used for the RAM share, alarms, EventBridge rules and default bucket names. Include a generation suffix (for example acme-issuing-g1) so a rotation is a new CA, not a replacement."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$", var.name))
+    error_message = "name must be 2 to 32 characters of lowercase letters, digits and hyphens, starting and ending with a letter or digit."
+  }
+}
+
 variable "type" {
   description = "CA type: ROOT or SUBORDINATE. Changing it replaces the CA."
   type        = string
@@ -177,4 +187,84 @@ variable "certificate_chain" {
   description = "PEM chain of the external issuer, up to its root, that goes with certificate."
   type        = string
   default     = null
+}
+
+################################################################################
+# Revocation: CRL
+################################################################################
+
+variable "crl_enabled" {
+  description = "Publish a CRL to S3. Requires crl_custom_cname so the S3 hostname never lands in issued certificates."
+  type        = bool
+  default     = true
+}
+
+variable "crl_expiration_in_days" {
+  description = "Validity of each CRL. AWS Private CA regenerates it before expiry."
+  type        = number
+  default     = 7
+
+  validation {
+    condition     = var.crl_expiration_in_days >= 1 && var.crl_expiration_in_days <= 5000
+    error_message = "crl_expiration_in_days must be between 1 and 5000."
+  }
+}
+
+variable "crl_custom_cname" {
+  description = "Hostname written into the CRL distribution point of every certificate, for example crl.pki.example.com. Without a scheme or path."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.crl_custom_cname == null ? true : can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.crl_custom_cname))
+    error_message = "crl_custom_cname must be a lowercase DNS name without scheme or path."
+  }
+}
+
+variable "crl_custom_path" {
+  description = "Object prefix for the CRL in the bucket and in the distribution point URL. Null uses the service default (crl)."
+  type        = string
+  default     = null
+}
+
+variable "crl_create_bucket" {
+  description = "Create the CRL bucket. Set false and pass crl_s3_bucket_name to use an existing bucket, which must be in the CA Region (not checked at plan); apply crl_bucket_policy_json to it yourself unless another module call manages it."
+  type        = bool
+  default     = true
+}
+
+variable "crl_s3_bucket_name" {
+  description = "CRL bucket name. Null with crl_create_bucket derives <name>-crl-<account_id>."
+  type        = string
+  default     = null
+}
+
+variable "crl_bucket_noncurrent_version_expiration_days" {
+  description = "Days to keep superseded CRL object versions."
+  type        = number
+  default     = 90
+}
+
+variable "crl_bucket_access_log_enabled" {
+  description = "Send S3 server access logs for the created CRL bucket to crl_bucket_access_log_bucket. A separate flag so the bucket name may be unknown until apply."
+  type        = bool
+  default     = false
+}
+
+variable "crl_bucket_access_log_bucket" {
+  description = "Existing bucket that receives S3 server access logs for the CRL bucket when crl_bucket_access_log_enabled is true."
+  type        = string
+  default     = null
+}
+
+variable "crl_bucket_additional_policy_json" {
+  description = "Extra bucket policy JSON merged into the created CRL bucket policy, for example the bucket_policy_json output of modules/crl-distribution."
+  type        = string
+  default     = null
+}
+
+variable "crl_bucket_force_destroy" {
+  description = "Allow destroy to delete a CRL bucket that still holds objects. Keep false outside sandboxes."
+  type        = bool
+  default     = false
 }

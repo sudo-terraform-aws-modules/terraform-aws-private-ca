@@ -58,8 +58,19 @@ No modules.
 | [aws_acmpca_certificate.self_signed](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_certificate) | resource |
 | [aws_acmpca_certificate_authority.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_certificate_authority) | resource |
 | [aws_acmpca_certificate_authority_certificate.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/acmpca_certificate_authority_certificate) | resource |
+| [aws_s3_bucket.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
+| [aws_s3_bucket_lifecycle_configuration.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
+| [aws_s3_bucket_logging.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging) | resource |
+| [aws_s3_bucket_ownership_controls.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls) | resource |
+| [aws_s3_bucket_policy.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy) | resource |
+| [aws_s3_bucket_public_access_block.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block) | resource |
+| [aws_s3_bucket_server_side_encryption_configuration.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_server_side_encryption_configuration) | resource |
+| [aws_s3_bucket_versioning.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_versioning) | resource |
 | [aws_acmpca_certificate_authority.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/acmpca_certificate_authority) | data source |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.crl_bucket](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
+| [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
 
 ## Inputs
 
@@ -67,9 +78,21 @@ No modules.
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_certificate"></a> [certificate](#input\_certificate) | PEM CA certificate signed by an external CA. Leave null on the first apply in external mode, then set it with certificate\_chain to install. Must be known at plan (a literal, file or variable), because it decides whether the install resource exists. | `string` | `null` | no |
 | <a name="input_certificate_chain"></a> [certificate\_chain](#input\_certificate\_chain) | PEM chain of the external issuer, up to its root, that goes with certificate. | `string` | `null` | no |
+| <a name="input_crl_bucket_access_log_bucket"></a> [crl\_bucket\_access\_log\_bucket](#input\_crl\_bucket\_access\_log\_bucket) | Existing bucket that receives S3 server access logs for the CRL bucket when crl\_bucket\_access\_log\_enabled is true. | `string` | `null` | no |
+| <a name="input_crl_bucket_access_log_enabled"></a> [crl\_bucket\_access\_log\_enabled](#input\_crl\_bucket\_access\_log\_enabled) | Send S3 server access logs for the created CRL bucket to crl\_bucket\_access\_log\_bucket. A separate flag so the bucket name may be unknown until apply. | `bool` | `false` | no |
+| <a name="input_crl_bucket_additional_policy_json"></a> [crl\_bucket\_additional\_policy\_json](#input\_crl\_bucket\_additional\_policy\_json) | Extra bucket policy JSON merged into the created CRL bucket policy, for example the bucket\_policy\_json output of modules/crl-distribution. | `string` | `null` | no |
+| <a name="input_crl_bucket_force_destroy"></a> [crl\_bucket\_force\_destroy](#input\_crl\_bucket\_force\_destroy) | Allow destroy to delete a CRL bucket that still holds objects. Keep false outside sandboxes. | `bool` | `false` | no |
+| <a name="input_crl_bucket_noncurrent_version_expiration_days"></a> [crl\_bucket\_noncurrent\_version\_expiration\_days](#input\_crl\_bucket\_noncurrent\_version\_expiration\_days) | Days to keep superseded CRL object versions. | `number` | `90` | no |
+| <a name="input_crl_create_bucket"></a> [crl\_create\_bucket](#input\_crl\_create\_bucket) | Create the CRL bucket. Set false and pass crl\_s3\_bucket\_name to use an existing bucket, which must be in the CA Region (not checked at plan); apply crl\_bucket\_policy\_json to it yourself unless another module call manages it. | `bool` | `true` | no |
+| <a name="input_crl_custom_cname"></a> [crl\_custom\_cname](#input\_crl\_custom\_cname) | Hostname written into the CRL distribution point of every certificate, for example crl.pki.example.com. Without a scheme or path. | `string` | `null` | no |
+| <a name="input_crl_custom_path"></a> [crl\_custom\_path](#input\_crl\_custom\_path) | Object prefix for the CRL in the bucket and in the distribution point URL. Null uses the service default (crl). | `string` | `null` | no |
+| <a name="input_crl_enabled"></a> [crl\_enabled](#input\_crl\_enabled) | Publish a CRL to S3. Requires crl\_custom\_cname so the S3 hostname never lands in issued certificates. | `bool` | `true` | no |
+| <a name="input_crl_expiration_in_days"></a> [crl\_expiration\_in\_days](#input\_crl\_expiration\_in\_days) | Validity of each CRL. AWS Private CA regenerates it before expiry. | `number` | `7` | no |
+| <a name="input_crl_s3_bucket_name"></a> [crl\_s3\_bucket\_name](#input\_crl\_s3\_bucket\_name) | CRL bucket name. Null with crl\_create\_bucket derives <name>-crl-<account\_id>. | `string` | `null` | no |
 | <a name="input_enabled"></a> [enabled](#input\_enabled) | Whether the CA is enabled. Disable an offline-style root after it has signed its subordinates; re-enable it for each subordinate renewal. Create the CA enabled and disable it in a later apply. | `bool` | `true` | no |
 | <a name="input_key_algorithm"></a> [key\_algorithm](#input\_key\_algorithm) | Key algorithm of the CA private key. ML\_DSA\_* needs a provider version that accepts it (verified on 6.75.0). Changing it replaces the CA. | `string` | n/a | yes |
 | <a name="input_key_storage_security_standard"></a> [key\_storage\_security\_standard](#input\_key\_storage\_security\_standard) | HSM standard for the CA key. CCPC\_LEVEL\_1\_OR\_HIGHER is accepted only in the aws-cn partition, where FIPS 140-2 Level 3 is not offered. | `string` | `"FIPS_140_2_LEVEL_3_OR_HIGHER"` | no |
+| <a name="input_name"></a> [name](#input\_name) | Short lowercase name for this CA, used for the RAM share, alarms, EventBridge rules and default bucket names. Include a generation suffix (for example acme-issuing-g1) so a rotation is a new CA, not a replacement. | `string` | n/a | yes |
 | <a name="input_parent_ca_arn"></a> [parent\_ca\_arn](#input\_parent\_ca\_arn) | ARN of the parent CA that signs this CA in parent mode. Reached through the aws.issuer provider. | `string` | `null` | no |
 | <a name="input_parent_signing_algorithm"></a> [parent\_signing\_algorithm](#input\_parent\_signing\_algorithm) | Signing algorithm of the parent CA in parent mode (the parent's own signing\_algorithm output). Required because the data source does not expose it. | `string` | `null` | no |
 | <a name="input_path_length"></a> [path\_length](#input\_path\_length) | Path length constraint on a subordinate certificate signed in parent mode. 0 means this CA can issue only end-entity certificates. | `number` | `0` | no |
@@ -89,6 +112,12 @@ No modules.
 | <a name="output_arn"></a> [arn](#output\_arn) | ARN of the certificate authority. |
 | <a name="output_certificate"></a> [certificate](#output\_certificate) | PEM CA certificate, or null before install. |
 | <a name="output_certificate_chain"></a> [certificate\_chain](#output\_certificate\_chain) | PEM chain above this CA, or null for a root or before install. |
+| <a name="output_crl_bucket_arn"></a> [crl\_bucket\_arn](#output\_crl\_bucket\_arn) | CRL bucket ARN, or null when CRL is off. |
+| <a name="output_crl_bucket_name"></a> [crl\_bucket\_name](#output\_crl\_bucket\_name) | CRL bucket name, or null when CRL is off. Known only after the bucket policy exists when the module creates the bucket. |
+| <a name="output_crl_bucket_policy_json"></a> [crl\_bucket\_policy\_json](#output\_crl\_bucket\_policy\_json) | Bucket policy the CRL bucket needs. Apply it yourself when using an existing bucket (crl\_create\_bucket = false). |
+| <a name="output_crl_bucket_regional_domain_name"></a> [crl\_bucket\_regional\_domain\_name](#output\_crl\_bucket\_regional\_domain\_name) | Regional domain name of the module-created CRL bucket, for a CDN origin, or null when not created. |
+| <a name="output_crl_object_key"></a> [crl\_object\_key](#output\_crl\_object\_key) | S3 key AWS Private CA publishes the CRL to, or null when CRL is off. |
+| <a name="output_crl_url"></a> [crl\_url](#output\_crl\_url) | CRL distribution point URL written into issued certificates, or null when CRL is off. |
 | <a name="output_csr"></a> [csr](#output\_csr) | PEM certificate signing request of the CA. Hand this to the external signer in external mode. |
 | <a name="output_id"></a> [id](#output\_id) | ID of the certificate authority (the last segment of the ARN, also the CRL file name). |
 | <a name="output_not_after"></a> [not\_after](#output\_not\_after) | End of validity of the installed CA certificate. Nothing alarms on this natively; monitor it (see README). |

@@ -52,3 +52,34 @@ output "not_after" {
   description = "End of validity of the installed CA certificate. Nothing alarms on this natively; monitor it (see README)."
   value       = try(data.aws_acmpca_certificate_authority.this.not_after, null)
 }
+
+output "crl_url" {
+  description = "CRL distribution point URL written into issued certificates, or null when CRL is off."
+  value       = var.crl_enabled ? "http://${var.crl_custom_cname}/${local.crl_path}/${local.ca_id}.crl" : null
+}
+
+output "crl_object_key" {
+  description = "S3 key AWS Private CA publishes the CRL to, or null when CRL is off."
+  value       = var.crl_enabled ? "${local.crl_path}/${local.ca_id}.crl" : null
+}
+
+# Routed through the bucket policy so a CA that reuses this bucket waits for the policy.
+output "crl_bucket_name" {
+  description = "CRL bucket name, or null when CRL is off. Known only after the bucket policy exists when the module creates the bucket."
+  value       = var.crl_enabled ? try(aws_s3_bucket_policy.crl[0].bucket, local.crl_bucket_name) : null
+}
+
+output "crl_bucket_arn" {
+  description = "CRL bucket ARN, or null when CRL is off."
+  value       = var.crl_enabled ? local.crl_bucket_arn : null
+}
+
+output "crl_bucket_regional_domain_name" {
+  description = "Regional domain name of the module-created CRL bucket, for a CDN origin, or null when not created."
+  value       = try(aws_s3_bucket.crl[0].bucket_regional_domain_name, null)
+}
+
+output "crl_bucket_policy_json" {
+  description = "Bucket policy the CRL bucket needs. Apply it yourself when using an existing bucket (crl_create_bucket = false)."
+  value       = data.aws_iam_policy_document.crl_bucket.json
+}
