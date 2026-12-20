@@ -93,3 +93,8 @@ output "ocsp_responder_hostname" {
   description = "AWS-managed OCSP responder hostname that ocsp_custom_cname must resolve to."
   value       = local.ocsp_responder_hostname
 }
+
+output "ram_share_arn" {
+  description = "ARN of the RAM resource share, or null when not shared through RAM."
+  value       = try(aws_ram_resource_share.this[0].arn, null)
+}

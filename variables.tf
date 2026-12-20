@@ -296,3 +296,66 @@ variable "ocsp_route53_zone_id" {
   type        = string
   default     = null
 }
+
+################################################################################
+# Sharing
+################################################################################
+
+variable "ram_share_enabled" {
+  description = "Share this CA through AWS RAM. Mutually exclusive with resource_policy."
+  type        = bool
+  default     = false
+}
+
+variable "ram_principals" {
+  description = "RAM principals keyed by a stable name you choose, valued with 12-digit account IDs, OU ARNs or the organization ARN. Static keys let values come from resources created in the same apply."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition = alltrue([
+      for p in values(var.ram_principals) :
+      can(regex("^[0-9]{12}$", p)) || can(regex("^arn:aws[a-z-]*:organizations::[0-9]{12}:(organization|ou)/o-[a-z0-9]{10,32}(/ou-[a-z0-9]{4,32}-[a-z0-9]{8,32})?$", p))
+    ])
+    error_message = "ram_principals entries must be 12-digit account IDs, OU ARNs or an organization ARN."
+  }
+}
+
+variable "ram_permission_arns" {
+  description = "RAM managed permission attached to the share. This decides which templates consumers can issue with. RAM allows one permission per resource type. Null uses the end-entity-only AWSRAMBlankEndEntityCertificateAPICSRPassthroughIssuanceCertificateAuthority."
+  type        = list(string)
+  default     = null
+
+  validation {
+    condition     = var.ram_permission_arns == null ? true : length(var.ram_permission_arns) == 1
+    error_message = "ram_permission_arns must hold exactly one ARN: RAM allows one permission per resource type."
+  }
+}
+
+variable "ram_allow_subordinate_ca_permission" {
+  description = "Allow a RAM permission that issues subordinate CA certificates. Such a permission lets a consumer account build its own CA under this trust chain."
+  type        = bool
+  default     = false
+}
+
+variable "resource_policy_enabled" {
+  description = "Attach resource_policy to the CA with aws_acmpca_policy. The alternative to RAM; mutually exclusive with ram_share_enabled. A separate flag because a policy naming the CA ARN is unknown until apply."
+  type        = bool
+  default     = false
+}
+
+variable "resource_policy" {
+  description = "Resource-based policy JSON for the CA, used when resource_policy_enabled is true."
+  type        = string
+  default     = null
+}
+
+################################################################################
+# ACM integration
+################################################################################
+
+variable "acm_renewal_permission_enabled" {
+  description = "Grant acm.amazonaws.com IssueCertificate, GetCertificate and ListPermissions in this account so ACM can renew private certificates it issued from this CA."
+  type        = bool
+  default     = false
+}

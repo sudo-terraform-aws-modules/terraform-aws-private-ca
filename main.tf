@@ -130,8 +130,23 @@ resource "aws_acmpca_certificate_authority" "this" {
     }
 
     precondition {
+      condition     = !(var.ram_share_enabled && var.resource_policy_enabled)
+      error_message = "Use either ram_share_enabled or resource_policy on a CA, not both."
+    }
+
+    precondition {
+      condition     = !var.ram_share_enabled || length(var.ram_principals) > 0
+      error_message = "ram_principals must not be empty when ram_share_enabled is true."
+    }
+
+    precondition {
       condition     = !var.crl_bucket_access_log_enabled || var.crl_bucket_access_log_bucket != null
       error_message = "crl_bucket_access_log_bucket is required when crl_bucket_access_log_enabled is true."
+    }
+
+    precondition {
+      condition     = var.ram_allow_subordinate_ca_permission || !anytrue([for a in local.ram_permission_arns : can(regex("(?i)subordinate", a))])
+      error_message = "ram_permission_arns grants subordinate CA issuance; set ram_allow_subordinate_ca_permission = true only if consumers must build their own CA under this chain."
     }
 
     precondition {
