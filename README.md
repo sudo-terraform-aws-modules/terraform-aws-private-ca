@@ -1,33 +1,63 @@
 <!-- prettier-ignore-start -->
-# terraform-aws-\<name\>
+# terraform-aws-private-ca
 
-> Template README. Replace `<name>` and the `...` placeholders, fill in each section, then delete this note.
-
-| [![Terraform CI](https://github.com/sudo-terraform-aws-modules/terraform-aws-<name>/actions/workflows/main.yml/badge.svg)](https://github.com/sudo-terraform-aws-modules/terraform-aws-<name>/actions/workflows/main.yml) | [![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.3.0-7B42BC?logo=terraform)](versions.tf) | [![AWS provider](https://img.shields.io/badge/aws%20provider-%3E%3D6.0.0-FF9900)](versions.tf) | [![License](https://img.shields.io/github/license/sudo-terraform-aws-modules/terraform-aws-<name>)](LICENSE) |
+| [![Terraform CI](https://github.com/sudo-terraform-aws-modules/terraform-aws-private-ca/actions/workflows/main.yml/badge.svg)](https://github.com/sudo-terraform-aws-modules/terraform-aws-private-ca/actions/workflows/main.yml) | [![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.3.0-7B42BC?logo=terraform)](versions.tf) | [![AWS provider](https://img.shields.io/badge/aws%20provider-%3E%3D6.0.0-FF9900)](versions.tf) | [![License](https://img.shields.io/github/license/sudo-terraform-aws-modules/terraform-aws-private-ca)](LICENSE) |
 | --- | --- | --- | --- |
 
 <img width="600" alt="SUDO x AWS" src="https://github.com/user-attachments/assets/f7044ff9-afce-4811-91c6-2f3c95635abb" />
 
-Terraform module that creates ...
-
-The defaults ...
+Terraform module that creates one AWS Private CA certificate authority and installs its CA certificate, with optional CRL publishing, OCSP, RAM or resource-policy sharing, ACM renewal permission, CloudWatch alarms, EventBridge rules, an audit report bucket and least-privilege IAM policy outputs. Compose a hierarchy by calling it once per CA.
 
 ## Usage
 
 ```hcl
-module "<name>" {
-  source  = "sudo-terraform-aws-modules/<name>/aws"
-  version = "1.0.0"
+module "root" {
+  source = "sudo-terraform-aws-modules/private-ca/aws"
 
-  ...
+  providers = { aws.issuer = aws }
+
+  name             = "acme-root-g1"
+  type             = "ROOT"
+  key_algorithm    = "EC_secp384r1"
+  subject          = { common_name = "Acme Root CA G1", organization = "Acme", country = "SA" }
+  crl_custom_cname = "crl.pki.acme.example"
+}
+
+module "issuing" {
+  source = "sudo-terraform-aws-modules/private-ca/aws"
+
+  providers = { aws.issuer = aws } # provider for the parent's account
+
+  name                     = "acme-issuing-g1"
+  type                     = "SUBORDINATE"
+  key_algorithm            = "EC_prime256v1"
+  subject                  = { common_name = "Acme Issuing CA G1", organization = "Acme", country = "SA" }
+  parent_ca_arn            = module.root.arn
+  parent_signing_algorithm = module.root.signing_algorithm
+  crl_custom_cname         = "crl.pki.acme.example"
 }
 ```
 
-See [examples/minimal](examples/minimal) and [examples/complete](examples/complete).
+`aws.issuer` is required on every call; pass the default provider when there is no parent or it is in the same account. `signing_mode` defaults to `self` for a ROOT and `parent` for a SUBORDINATE; use `external` for an offline root (apply once, sign the `csr` output, apply again with `certificate` and `certificate_chain`).
 
-## Things to know before you apply
+Examples: [minimal](examples/minimal) (root and issuing CA, CRL behind CloudFront), [complete](examples/complete) (cross-account, RAM share, OCSP, alarms), [external-signing](examples/external-signing). Serve CRLs with [modules/crl-distribution](modules/crl-distribution) or your own web server.
 
-**Settings fixed at creation.** ...
+## Before you apply
+
+- **Replacement creates a new trust anchor.** Changing `key_algorithm`, `signing_algorithm`, `subject`, `type` or `key_storage_security_standard` replaces the CA and orphans every certificate it issued. `usage_mode` is also fixed at creation, but the provider shows a change as a permanent in-place diff instead. Callers cannot add `prevent_destroy` to a module resource, so fail CI on a planned CA delete and deny `acm-pca:DeleteCertificateAuthority` by SCP. Use a generation suffix (`-g1`, `-g2`) so rotation is a new module call.
+- **Subordinate renewal revokes the old certificate unless you remove it from state first.** Run `terraform state rm 'module.<name>.aws_acmpca_certificate.issued_by_parent[0]'`, then change `validity` and confirm the plan does not replace `aws_acmpca_certificate_authority.this`. The parent must be enabled to sign.
+- **Deletion is delayed.** Destroy leaves the CA in `PENDING_DELETION` for `permanent_deletion_time_in_days` (7 to 30), restorable in that window. Destroy subordinates before parents.
+- **The private key never enters state.** It stays in the AWS Private CA HSM; state holds only the CSR and certificates.
+- **Cost.** A general-purpose CA is $400 a month and a short-lived CA $50 a month, charged while disabled and until deleted. Short-lived mode requires CRL and OCSP off and caps certificates at 7 days.
+- **CRL needs a hostname.** `crl_custom_cname` is required with CRL on, so the S3 hostname never lands in certificates. OCSP is AWS-hosted and public; private networks still need the CRL.
+- **RAM permission is the security control.** The default allows end-entity issuance only; a subordinate-CA permission requires `ram_allow_subordinate_ca_permission = true`. RAM and `resource_policy` are mutually exclusive.
+- **No expiry alarm exists.** Monitor the `not_after` output.
+
+## Limitations
+
+- `crl_type` (partitioned CRLs) and the CDP `omit_extension` setting are not in the AWS provider yet (checked on 6.75.0).
+- Not yet proven against real AWS: RAM with a resource policy on one CA, ACM renewal through a shared CA from another account, and SSE-KMS on the CRL bucket.
+- Out of scope: leaf certificate issuance (use ACM or the API; `tls_private_key` would put keys in state), SCEP and AD connectors, organization-level RAM enablement, and the us-east-1 CloudFront certificate.
 
 <!-- prettier-ignore-end -->
 
