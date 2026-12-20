@@ -32,7 +32,8 @@ resource "aws_cloudfront_cache_policy" "this" {
   }
 }
 
-# No HSTS: relying parties must keep fetching the CRL over plain HTTP.
+# HSTS is ignored on plain HTTP responses (RFC 6797), so CRL fetches over HTTP are
+# unaffected; includeSubDomains stays off so sibling hostnames are not pinned to HTTPS.
 resource "aws_cloudfront_response_headers_policy" "this" {
   name    = "${var.name}-crl"
   comment = "CRL response headers for ${var.cname}"
@@ -50,6 +51,13 @@ resource "aws_cloudfront_response_headers_policy" "this" {
     referrer_policy {
       referrer_policy = "no-referrer"
       override        = true
+    }
+
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      include_subdomains         = false
+      preload                    = false
+      override                   = true
     }
   }
 }
