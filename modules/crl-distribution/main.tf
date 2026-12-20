@@ -33,7 +33,8 @@ resource "aws_cloudfront_cache_policy" "this" {
 }
 
 # HSTS is ignored on plain HTTP responses (RFC 6797), so CRL fetches over HTTP are
-# unaffected; includeSubDomains stays off so sibling hostnames are not pinned to HTTPS.
+# unaffected. preload only matters if the domain is submitted to the preload list, which
+# requires an HTTP to HTTPS redirect this distribution does not have.
 resource "aws_cloudfront_response_headers_policy" "this" {
   name    = "${var.name}-crl"
   comment = "CRL response headers for ${var.cname}"
@@ -55,8 +56,8 @@ resource "aws_cloudfront_response_headers_policy" "this" {
 
     strict_transport_security {
       access_control_max_age_sec = 31536000
-      include_subdomains         = false
-      preload                    = false
+      include_subdomains         = true
+      preload                    = true
       override                   = true
     }
   }
