@@ -10,7 +10,10 @@ repos:
     rev: v1.106.0
     hooks:
       - id: terraform_fmt
+      # The root uses configuration_aliases, which validate cannot resolve standalone;
+      # the examples validate it through their module calls.
       - id: terraform_validate
+        exclude: ^[^/]+\.tf$
       - id: terraform_docs
         args:
           - '--args=--lockfile=false'
