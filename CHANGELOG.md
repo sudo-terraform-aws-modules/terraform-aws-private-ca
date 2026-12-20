@@ -4,6 +4,18 @@ All notable changes to this module are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- One AWS Private CA per module call: ROOT or SUBORDINATE, RSA, EC and ML-DSA keys, signing algorithm checked against the key family, full subject, general-purpose or short-lived mode, FIPS 140-2 Level 3 key storage by default.
+- CA certificate signing in `self`, `parent` (cross-account through `aws.issuer`) and `external` (two-phase CSR export and import) modes, with validity as an input.
+- CRL publishing to a module-created or existing bucket with Block Public Access, versioning, TLS-only and service-scoped bucket policy.
+- `modules/crl-distribution`: CloudFront with origin access control and optional Route 53 records.
+- OCSP with an optional Route 53 CNAME.
+- RAM sharing with an end-entity-only default permission, or a resource policy, never both.
+- ACM renewal permission, CloudWatch CRL alarms, EventBridge rules, audit report bucket.
+- Issuer, revoker and read-only IAM policy outputs and a partition-aware template ARN map.
+- Unit tests for every validation rule; trivy job in CI.
+
 <!--
 Group entries under Added, Changed, Deprecated, Removed, Fixed or Security, and drop the
 headings you do not need. On release, rename this section to the version and date and add a

@@ -4,12 +4,35 @@ framework:
   - terraform
 
 # Examples are demonstration configs - not production hardened.
-# Strict security checks run only on the module root.
+# Strict security checks run only on the module root and modules/.
 skip-path:
   - examples/
 
-# Uncomment to suppress known false positives for this module.
 # Reference: https://www.checkov.io/5.Policy%20Index/terraform.html
-#
-# skip-check:
-#   - CKV_TF_1   # Allow tag-based module source pinning instead of commit hash
+skip-check:
+  # CRL and audit buckets use SSE-S3. SSE-KMS needs a key policy grant to acm-pca and is
+  # not proven against the service yet; CRLs are public by design.
+  - CKV_AWS_145
+  # AWS Private CA writes to one bucket in its own Region and the CRL URL is fixed in every
+  # certificate, so a replica is never read. Audit reports can be regenerated on demand.
+  - CKV_AWS_144
+  # CRL publishing is already monitored through the CRLGenerated and MisconfiguredCRLBucket
+  # alarms and EventBridge; S3 event notifications would have no consumer.
+  - CKV2_AWS_62
+  # The module does not create a WAF web ACL; web_acl_id is caller-supplied and its rule
+  # set, including the Log4j managed rule, is the caller's to choose.
+  - CKV2_AWS_47
+
+  # The remaining skips apply to modules/crl-distribution, whose only job is serving a CRL
+  # to relying parties over plain HTTP.
+  # Relying parties fetch CRL distribution points over HTTP (RFC 5280 practice); forcing
+  # HTTPS would need revocation data to validate the TLS session that fetches it.
+  - CKV_AWS_34
+  # The only origin is the regional bucket AWS Private CA writes to; a failover origin
+  # would be a replica the CA never publishes to directly.
+  - CKV_AWS_310
+  # The distribution serves <path>/<ca-id>.crl objects only; there is no index document.
+  - CKV_AWS_305
+  # Relying parties are wherever certificates are used; geo restriction is available
+  # through geo_restriction_locations when the caller knows the client footprint.
+  - CKV_AWS_374

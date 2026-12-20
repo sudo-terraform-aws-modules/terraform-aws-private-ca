@@ -66,6 +66,28 @@ jobs:
           soft_fail: false
           download_external_modules: true
 
+  trivy:
+    runs-on: ubuntu-latest
+    name: trivy
+    steps:
+      - uses: actions/checkout@v6
+
+      # Pinned binary with checksum verification instead of a third-party action tag.
+      - name: Install trivy
+        env:
+          TRIVY_VERSION: 0.76.1
+        run: |
+          cd /tmp
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl -sSLO "${base}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSLO "${base}/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" trivy
+          sudo mv trivy /usr/local/bin/
+
+      - name: Run trivy
+        run: trivy config --severity HIGH,CRITICAL --skip-dirs examples --exit-code 1 .
+
   test:
     runs-on: ubuntu-latest
     name: terraform test

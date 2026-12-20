@@ -1,4 +1,4 @@
-.PHONY: help setup fmt validate lint checkov docs test pre-commit
+.PHONY: help setup fmt validate lint checkov trivy docs test pre-commit
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?##' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -15,18 +15,28 @@ setup: ## Install terraform-docs and pre-commit (requires mise + uv)
 fmt: ## Run terraform fmt
 	terraform fmt -recursive
 
-validate: ## Run terraform validate (requires terraform init first)
-	terraform init -backend=false -input=false
-	terraform validate
+# The root declares configuration_aliases, which `terraform validate` cannot resolve on
+# its own, so the root is validated through each example that calls it.
+validate: ## Run terraform validate on the submodule and every example
+	@for d in modules/crl-distribution examples/*/; do \
+		echo "== $$d"; \
+		terraform -chdir=$$d init -backend=false -input=false >/dev/null && \
+		terraform -chdir=$$d validate || exit 1; \
+	done
 
-lint: ## Run tflint
-	tflint --config=.tflint.hcl
+lint: ## Run tflint on the root and the submodule
+	tflint --config=$(CURDIR)/.tflint.hcl
+	tflint --config=$(CURDIR)/.tflint.hcl --chdir=modules/crl-distribution
 
 checkov: ## Run checkov security scan
 	checkov --config-file checkov.yaml -d .
 
-docs: ## Generate terraform-docs README
+trivy: ## Run trivy misconfiguration scan
+	trivy config --severity HIGH,CRITICAL --skip-dirs examples --exit-code 1 .
+
+docs: ## Generate terraform-docs README for the root and the submodule
 	terraform-docs markdown table --lockfile=false --output-file README.md --output-mode inject .
+	terraform-docs markdown table --lockfile=false --output-file README.md --output-mode inject modules/crl-distribution
 
 test: ## Run unit tests against a mock provider (Terraform 1.7+)
 	terraform init -backend=false -input=false
@@ -35,4 +45,4 @@ test: ## Run unit tests against a mock provider (Terraform 1.7+)
 pre-commit: ## Run all pre-commit hooks against all files
 	SKIP=no-commit-to-branch pre-commit run --all-files
 
-all: fmt lint checkov ## Run fmt + lint + checkov
+all: fmt lint checkov trivy ## Run fmt + lint + checkov + trivy

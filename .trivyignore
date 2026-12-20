@@ -1,0 +1,8 @@
+# AWS-0132: CRL and audit buckets use SSE-S3. SSE-KMS needs a key policy grant to
+# acm-pca.amazonaws.com and has not been proven in the sandbox yet. CRLs are public by
+# design, so a customer managed key adds no confidentiality for them.
+AWS-0132
+
+# AWS-0012: modules/crl-distribution serves CRLs over plain HTTP on purpose. Relying
+# parties cannot depend on TLS to fetch the data they need to validate TLS.
+AWS-0012
