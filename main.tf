@@ -3,6 +3,8 @@ data "aws_partition" "current" {}
 locals {
   partition = data.aws_partition.current.partition
 
+  signing_mode = coalesce(var.signing_mode, var.type == "ROOT" ? "self" : "parent")
+
   default_signing_algorithm = {
     RSA_2048      = "SHA256WITHRSA"
     RSA_3072      = "SHA256WITHRSA"
@@ -25,6 +27,26 @@ locals {
     local.key_family == "EC" ? can(regex("^SHA(256|384|512)WITHECDSA$", local.signing_algorithm)) :
     local.signing_algorithm == var.key_algorithm
   )
+
+  validity = coalesce(var.validity, var.type == "ROOT" ? { type = "YEARS", value = "10" } : { type = "YEARS", value = "5" })
+
+  install_certificate = local.signing_mode != "external" || var.certificate != null
+
+  template_arn_prefix = "arn:${local.partition}:acm-pca:::template"
+  template_names = [
+    "EndEntityCertificate/V1",
+    "EndEntityClientAuthCertificate/V1",
+    "EndEntityServerAuthCertificate/V1",
+    "CodeSigningCertificate/V1",
+    "OCSPSigningCertificate/V1",
+    "BlankEndEntityCertificate_APICSRPassthrough/V1",
+    "RootCACertificate/V1",
+    "SubordinateCACertificate_PathLen0/V1",
+    "SubordinateCACertificate_PathLen1/V1",
+    "SubordinateCACertificate_PathLen2/V1",
+    "SubordinateCACertificate_PathLen3/V1",
+  ]
+  template_arns = { for t in local.template_names : t => "${local.template_arn_prefix}/${t}" }
 
   # The CA ID is the last ARN segment and is the file name of the published CRL.
   ca_id = reverse(split("/", aws_acmpca_certificate_authority.this.arn))[0]
@@ -69,8 +91,58 @@ resource "aws_acmpca_certificate_authority" "this" {
     }
 
     precondition {
+      condition     = (local.signing_mode == "self") == (var.type == "ROOT")
+      error_message = "signing_mode self is required for a ROOT CA and invalid for a SUBORDINATE CA."
+    }
+
+    precondition {
+      condition     = local.signing_mode != "parent" || (var.parent_ca_arn != null && var.parent_signing_algorithm != null)
+      error_message = "parent_ca_arn and parent_signing_algorithm are required in parent mode."
+    }
+
+    precondition {
       condition     = var.key_storage_security_standard != "CCPC_LEVEL_1_OR_HIGHER" || local.partition == "aws-cn"
       error_message = "CCPC_LEVEL_1_OR_HIGHER is only valid in the aws-cn partition."
     }
   }
+}
+
+resource "aws_acmpca_certificate_authority_certificate" "this" {
+  count = local.install_certificate ? 1 : 0
+
+  certificate_authority_arn = aws_acmpca_certificate_authority.this.arn
+
+  certificate = (
+    local.signing_mode == "self" ? aws_acmpca_certificate.self_signed[0].certificate :
+    local.signing_mode == "parent" ? aws_acmpca_certificate.issued_by_parent[0].certificate :
+    var.certificate
+  )
+  certificate_chain = (
+    local.signing_mode == "self" ? null :
+    local.signing_mode == "parent" ? aws_acmpca_certificate.issued_by_parent[0].certificate_chain :
+    var.certificate_chain
+  )
+
+  lifecycle {
+    create_before_destroy = true
+
+    # Checked here, not on the CA, so a certificate derived from the CA's CSR is no cycle.
+    precondition {
+      condition     = (var.certificate == null) == (var.certificate_chain == null)
+      error_message = "certificate and certificate_chain must be set together."
+    }
+
+    precondition {
+      condition     = local.signing_mode == "external" || var.certificate == null
+      error_message = "certificate and certificate_chain are only used in external mode."
+    }
+  }
+}
+
+# The resource does not refresh certificate, chain or validity dates after install in the
+# same apply, and has no status attribute; read them back once the install has run.
+data "aws_acmpca_certificate_authority" "this" {
+  arn = aws_acmpca_certificate_authority.this.arn
+
+  depends_on = [aws_acmpca_certificate_authority_certificate.this]
 }

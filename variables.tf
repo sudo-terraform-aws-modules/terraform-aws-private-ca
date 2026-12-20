@@ -114,3 +114,67 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+################################################################################
+# CA certificate signing
+################################################################################
+
+variable "signing_mode" {
+  description = "How the CA certificate is obtained. self: ROOT signs its own certificate. parent: a parent CA reachable through the aws.issuer provider signs it. external: the CSR is exported and an offline CA signs it; pass the result in certificate and certificate_chain. Null means self for ROOT and parent for SUBORDINATE."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.signing_mode == null ? true : contains(["self", "parent", "external"], var.signing_mode)
+    error_message = "signing_mode must be self, parent or external."
+  }
+}
+
+variable "validity" {
+  description = "Validity of the CA certificate. Changing it issues and installs a new certificate with the same key (renewal); see the README before doing so for a subordinate. Null means 10 YEARS for ROOT and 5 YEARS for SUBORDINATE."
+  type = object({
+    type  = string
+    value = string
+  })
+  default = null
+
+  validation {
+    condition     = var.validity == null ? true : contains(["DAYS", "MONTHS", "YEARS", "ABSOLUTE", "END_DATE"], var.validity.type)
+    error_message = "validity.type must be DAYS, MONTHS, YEARS, ABSOLUTE or END_DATE."
+  }
+}
+
+variable "path_length" {
+  description = "Path length constraint on a subordinate certificate signed in parent mode. 0 means this CA can issue only end-entity certificates."
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = contains([0, 1, 2, 3], var.path_length)
+    error_message = "path_length must be 0, 1, 2 or 3."
+  }
+}
+
+variable "parent_ca_arn" {
+  description = "ARN of the parent CA that signs this CA in parent mode. Reached through the aws.issuer provider."
+  type        = string
+  default     = null
+}
+
+variable "parent_signing_algorithm" {
+  description = "Signing algorithm of the parent CA in parent mode (the parent's own signing_algorithm output). Required because the data source does not expose it."
+  type        = string
+  default     = null
+}
+
+variable "certificate" {
+  description = "PEM CA certificate signed by an external CA. Leave null on the first apply in external mode, then set it with certificate_chain to install. Must be known at plan (a literal, file or variable), because it decides whether the install resource exists."
+  type        = string
+  default     = null
+}
+
+variable "certificate_chain" {
+  description = "PEM chain of the external issuer, up to its root, that goes with certificate."
+  type        = string
+  default     = null
+}
