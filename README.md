@@ -75,6 +75,9 @@ No modules.
 | [aws_acmpca_certificate_authority.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/acmpca_certificate_authority) | data source |
 | [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
 | [aws_iam_policy_document.crl_bucket](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.issuer](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.read_only](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_iam_policy_document.revoker](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
 | [aws_region.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/region) | data source |
 
@@ -97,6 +100,7 @@ No modules.
 | <a name="input_crl_expiration_in_days"></a> [crl\_expiration\_in\_days](#input\_crl\_expiration\_in\_days) | Validity of each CRL. AWS Private CA regenerates it before expiry. | `number` | `7` | no |
 | <a name="input_crl_s3_bucket_name"></a> [crl\_s3\_bucket\_name](#input\_crl\_s3\_bucket\_name) | CRL bucket name. Null with crl\_create\_bucket derives <name>-crl-<account\_id>. | `string` | `null` | no |
 | <a name="input_enabled"></a> [enabled](#input\_enabled) | Whether the CA is enabled. Disable an offline-style root after it has signed its subordinates; re-enable it for each subordinate renewal. Create the CA enabled and disable it in a later apply. | `bool` | `true` | no |
+| <a name="input_issuer_template_names"></a> [issuer\_template\_names](#input\_issuer\_template\_names) | Template names (for example EndEntityServerAuthCertificate/V1) the issuer policy output allows through the acm-pca:TemplateArn condition. | `list(string)` | <pre>[<br/>  "EndEntityCertificate/V1"<br/>]</pre> | no |
 | <a name="input_key_algorithm"></a> [key\_algorithm](#input\_key\_algorithm) | Key algorithm of the CA private key. ML\_DSA\_* needs a provider version that accepts it (verified on 6.75.0). Changing it replaces the CA. | `string` | n/a | yes |
 | <a name="input_key_storage_security_standard"></a> [key\_storage\_security\_standard](#input\_key\_storage\_security\_standard) | HSM standard for the CA key. CCPC\_LEVEL\_1\_OR\_HIGHER is accepted only in the aws-cn partition, where FIPS 140-2 Level 3 is not offered. | `string` | `"FIPS_140_2_LEVEL_3_OR_HIGHER"` | no |
 | <a name="input_name"></a> [name](#input\_name) | Short lowercase name for this CA, used for the RAM share, alarms, EventBridge rules and default bucket names. Include a generation suffix (for example acme-issuing-g1) so a rotation is a new CA, not a replacement. | `string` | n/a | yes |
@@ -137,13 +141,17 @@ No modules.
 | <a name="output_crl_url"></a> [crl\_url](#output\_crl\_url) | CRL distribution point URL written into issued certificates, or null when CRL is off. |
 | <a name="output_csr"></a> [csr](#output\_csr) | PEM certificate signing request of the CA. Hand this to the external signer in external mode. |
 | <a name="output_id"></a> [id](#output\_id) | ID of the certificate authority (the last segment of the ARN, also the CRL file name). |
+| <a name="output_issuer_policy_json"></a> [issuer\_policy\_json](#output\_issuer\_policy\_json) | Least-privilege IAM policy for roles that issue certificates, limited to issuer\_template\_names. |
 | <a name="output_not_after"></a> [not\_after](#output\_not\_after) | End of validity of the installed CA certificate. Nothing alarms on this natively; monitor it (see README). |
 | <a name="output_not_before"></a> [not\_before](#output\_not\_before) | Start of validity of the installed CA certificate. |
 | <a name="output_ocsp_responder_hostname"></a> [ocsp\_responder\_hostname](#output\_ocsp\_responder\_hostname) | AWS-managed OCSP responder hostname that ocsp\_custom\_cname must resolve to. |
 | <a name="output_ocsp_url"></a> [ocsp\_url](#output\_ocsp\_url) | OCSP URL written into issued certificates, or null when OCSP is off. |
 | <a name="output_ram_share_arn"></a> [ram\_share\_arn](#output\_ram\_share\_arn) | ARN of the RAM resource share, or null when not shared through RAM. |
+| <a name="output_read_only_policy_json"></a> [read\_only\_policy\_json](#output\_read\_only\_policy\_json) | Read-only IAM policy for the CA. |
+| <a name="output_revoker_policy_json"></a> [revoker\_policy\_json](#output\_revoker\_policy\_json) | Least-privilege IAM policy for roles that revoke certificates. |
 | <a name="output_signing_algorithm"></a> [signing\_algorithm](#output\_signing\_algorithm) | Signing algorithm of this CA. Pass it as parent\_signing\_algorithm to the module call of each child CA. |
 | <a name="output_signing_mode"></a> [signing\_mode](#output\_signing\_mode) | Resolved signing mode: self, parent or external. |
 | <a name="output_status"></a> [status](#output\_status) | CA status read after any install in this apply: PENDING\_CERTIFICATE until a certificate is installed, then ACTIVE or DISABLED. |
+| <a name="output_template_arns"></a> [template\_arns](#output\_template\_arns) | Map of AWS Private CA template names to ARNs for the current partition. |
 | <a name="output_type"></a> [type](#output\_type) | CA type, ROOT or SUBORDINATE. |
 <!-- END_TF_DOCS -->

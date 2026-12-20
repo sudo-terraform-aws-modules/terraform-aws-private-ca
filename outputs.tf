@@ -98,3 +98,23 @@ output "ram_share_arn" {
   description = "ARN of the RAM resource share, or null when not shared through RAM."
   value       = try(aws_ram_resource_share.this[0].arn, null)
 }
+
+output "template_arns" {
+  description = "Map of AWS Private CA template names to ARNs for the current partition."
+  value       = local.template_arns
+}
+
+output "issuer_policy_json" {
+  description = "Least-privilege IAM policy for roles that issue certificates, limited to issuer_template_names."
+  value       = data.aws_iam_policy_document.issuer.json
+}
+
+output "revoker_policy_json" {
+  description = "Least-privilege IAM policy for roles that revoke certificates."
+  value       = data.aws_iam_policy_document.revoker.json
+}
+
+output "read_only_policy_json" {
+  description = "Read-only IAM policy for the CA."
+  value       = data.aws_iam_policy_document.read_only.json
+}

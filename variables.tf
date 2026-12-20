@@ -359,3 +359,18 @@ variable "acm_renewal_permission_enabled" {
   type        = bool
   default     = false
 }
+
+################################################################################
+# IAM policy outputs
+################################################################################
+
+variable "issuer_template_names" {
+  description = "Template names (for example EndEntityServerAuthCertificate/V1) the issuer policy output allows through the acm-pca:TemplateArn condition."
+  type        = list(string)
+  default     = ["EndEntityCertificate/V1"]
+
+  validation {
+    condition     = length(var.issuer_template_names) > 0 && alltrue([for t in var.issuer_template_names : can(regex("^[A-Za-z0-9_]+/V[0-9]+$", t))])
+    error_message = "issuer_template_names must be non-empty and in the form Name/V1."
+  }
+}
