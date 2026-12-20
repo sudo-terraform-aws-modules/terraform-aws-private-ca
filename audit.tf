@@ -136,6 +136,21 @@ resource "aws_s3_bucket_lifecycle_configuration" "audit" {
   depends_on = [aws_s3_bucket_versioning.audit]
 }
 
+resource "aws_s3_bucket_logging" "audit" {
+  count = var.audit_report_bucket_enabled && var.audit_report_bucket_access_log_enabled ? 1 : 0
+
+  bucket        = aws_s3_bucket.audit[0].id
+  target_bucket = var.audit_report_bucket_access_log_bucket
+  target_prefix = "s3-access-logs/${local.audit_bucket_name}/"
+
+  lifecycle {
+    precondition {
+      condition     = var.audit_report_bucket_access_log_bucket != null
+      error_message = "audit_report_bucket_access_log_bucket is required when audit_report_bucket_access_log_enabled is true."
+    }
+  }
+}
+
 resource "aws_s3_bucket_policy" "audit" {
   count = var.audit_report_bucket_enabled ? 1 : 0
 

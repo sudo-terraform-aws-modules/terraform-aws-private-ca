@@ -32,6 +32,28 @@ resource "aws_cloudfront_cache_policy" "this" {
   }
 }
 
+# No HSTS: relying parties must keep fetching the CRL over plain HTTP.
+resource "aws_cloudfront_response_headers_policy" "this" {
+  name    = "${var.name}-crl"
+  comment = "CRL response headers for ${var.cname}"
+
+  security_headers_config {
+    content_type_options {
+      override = true
+    }
+
+    frame_options {
+      frame_option = "DENY"
+      override     = true
+    }
+
+    referrer_policy {
+      referrer_policy = "no-referrer"
+      override        = true
+    }
+  }
+}
+
 resource "aws_cloudfront_distribution" "this" {
   enabled         = true
   is_ipv6_enabled = true
@@ -51,11 +73,12 @@ resource "aws_cloudfront_distribution" "this" {
     target_origin_id = "crl-bucket"
     # Relying parties fetch CDPs over plain HTTP; requiring TLS would need revocation data
     # to validate the very connection that fetches it.
-    viewer_protocol_policy = "allow-all"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    cache_policy_id        = aws_cloudfront_cache_policy.this.id
-    compress               = false
+    viewer_protocol_policy     = "allow-all"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    cache_policy_id            = aws_cloudfront_cache_policy.this.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.this.id
+    compress                   = false
   }
 
   # CloudFront refuses an alias without a certificate covering it, even for HTTP-only use.

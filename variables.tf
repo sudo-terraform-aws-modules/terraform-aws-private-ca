@@ -438,6 +438,18 @@ variable "audit_report_bucket_name" {
   default     = null
 }
 
+variable "audit_report_bucket_access_log_enabled" {
+  description = "Send S3 server access logs for the audit report bucket to audit_report_bucket_access_log_bucket."
+  type        = bool
+  default     = false
+}
+
+variable "audit_report_bucket_access_log_bucket" {
+  description = "Existing bucket that receives S3 server access logs for the audit report bucket when audit_report_bucket_access_log_enabled is true."
+  type        = string
+  default     = null
+}
+
 variable "audit_report_expiration_days" {
   description = "Days to keep audit reports. Null keeps them indefinitely."
   type        = number

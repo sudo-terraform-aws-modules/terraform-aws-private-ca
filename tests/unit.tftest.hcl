@@ -443,3 +443,14 @@ run "rejects_certificate_outside_external_mode" {
 
   expect_failures = [aws_acmpca_certificate_authority_certificate.this]
 }
+
+run "rejects_audit_logging_without_target" {
+  command = plan
+
+  variables {
+    audit_report_bucket_enabled            = true
+    audit_report_bucket_access_log_enabled = true
+  }
+
+  expect_failures = [aws_s3_bucket_logging.audit]
+}

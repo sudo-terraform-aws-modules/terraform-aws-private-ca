@@ -102,6 +102,7 @@ No modules.
 | [aws_s3_bucket.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket) | resource |
 | [aws_s3_bucket_lifecycle_configuration.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
 | [aws_s3_bucket_lifecycle_configuration.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_lifecycle_configuration) | resource |
+| [aws_s3_bucket_logging.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging) | resource |
 | [aws_s3_bucket_logging.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_logging) | resource |
 | [aws_s3_bucket_ownership_controls.audit](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls) | resource |
 | [aws_s3_bucket_ownership_controls.crl](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_ownership_controls) | resource |
@@ -130,6 +131,8 @@ No modules.
 | <a name="input_acm_renewal_permission_enabled"></a> [acm\_renewal\_permission\_enabled](#input\_acm\_renewal\_permission\_enabled) | Grant acm.amazonaws.com IssueCertificate, GetCertificate and ListPermissions in this account so ACM can renew private certificates it issued from this CA. | `bool` | `false` | no |
 | <a name="input_alarm_sns_topic_arn"></a> [alarm\_sns\_topic\_arn](#input\_alarm\_sns\_topic\_arn) | SNS topic for alarm and OK notifications. Null creates alarms without actions. | `string` | `null` | no |
 | <a name="input_alarms_enabled"></a> [alarms\_enabled](#input\_alarms\_enabled) | Create CloudWatch alarms on MisconfiguredCRLBucket and missing CRLGenerated. Only applies when crl\_enabled is true. | `bool` | `true` | no |
+| <a name="input_audit_report_bucket_access_log_bucket"></a> [audit\_report\_bucket\_access\_log\_bucket](#input\_audit\_report\_bucket\_access\_log\_bucket) | Existing bucket that receives S3 server access logs for the audit report bucket when audit\_report\_bucket\_access\_log\_enabled is true. | `string` | `null` | no |
+| <a name="input_audit_report_bucket_access_log_enabled"></a> [audit\_report\_bucket\_access\_log\_enabled](#input\_audit\_report\_bucket\_access\_log\_enabled) | Send S3 server access logs for the audit report bucket to audit\_report\_bucket\_access\_log\_bucket. | `bool` | `false` | no |
 | <a name="input_audit_report_bucket_enabled"></a> [audit\_report\_bucket\_enabled](#input\_audit\_report\_bucket\_enabled) | Create a bucket and policy that CreateCertificateAuthorityAuditReport can write to. Report generation is scheduled outside the module. | `bool` | `false` | no |
 | <a name="input_audit_report_bucket_name"></a> [audit\_report\_bucket\_name](#input\_audit\_report\_bucket\_name) | Audit report bucket name. Null derives <name>-audit-<account\_id>. | `string` | `null` | no |
 | <a name="input_audit_report_expiration_days"></a> [audit\_report\_expiration\_days](#input\_audit\_report\_expiration\_days) | Days to keep audit reports. Null keeps them indefinitely. | `number` | `null` | no |
